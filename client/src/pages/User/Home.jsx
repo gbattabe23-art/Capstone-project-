@@ -1,18 +1,26 @@
+import { useEffect, useState } from "react";
 import {
-  Hand,
   Plug,
   ScanLine,
   History,
   BookOpen,
   MessageSquare,
-  House,
-  User,
 } from "lucide-react";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import Footer from "../../components/Footer";
 import UserNavbar from "../../components/UserNavbar";
+import { api } from "../../api";
 function UserDashboard() {
   const navigate = useNavigate();
+  const [recognitions, setRecognitions] = useState([]);
+  const [historyError, setHistoryError] = useState("");
+  const user = JSON.parse(localStorage.getItem("signsense_user") || "null");
+
+  useEffect(() => {
+    api("/recognitions")
+      .then((data) => setRecognitions(data.recognitions))
+      .catch((error) => setHistoryError(error.message));
+  }, []);
 
   return (
     <>
@@ -26,7 +34,7 @@ function UserDashboard() {
 
         <div className="rounded-3xl bg-gradient-to-r from-blue-700 to-blue-500 px-10 py-10 text-white shadow-lg">
           <h2 className="text-2xl font-bold">
-  Welcome Back 👋
+  Welcome Back {user?.firstName || "there"} 👋
 </h2>
 
 <p className="mt-2 text-blue-100 text-sm">
@@ -54,7 +62,7 @@ function UserDashboard() {
                 </h2>
 
                 <p className="text-sm text-slate-500">
-                  Status: Not Connected
+                  Control recognition from the Recognize page.
                 </p>
 
               </div>
@@ -63,11 +71,11 @@ function UserDashboard() {
 
           </div>
 
-          <button className="mt-6 md:mt-0 bg-blue-600 text-white px-6 py-3 rounded-xl hover:bg-blue-700 transition">
-
-            Connect Glove
-
-          </button>
+          <div className="mt-6 text-right md:mt-0">
+            <button onClick={() => navigate("/user/recognize")} className="rounded-xl bg-blue-600 px-6 py-3 font-semibold text-white hover:bg-blue-700">
+              Open Recognition
+            </button>
+          </div>
 
         </div>
 
@@ -153,10 +161,10 @@ function UserDashboard() {
             Recent Activity
           </h2>
 
-          <div className="mt-6 text-center py-12 text-slate-400">
-
-            No recognition history available yet.
-
+          {historyError && <p role="alert" className="mt-5 text-sm text-red-600">{historyError}</p>}
+          {!historyError && recognitions.length === 0 && <div className="mt-6 py-12 text-center text-slate-400">No recognition history available yet.</div>}
+          <div className="mt-4 divide-y divide-slate-100">
+            {recognitions.slice(0, 5).map((item) => <div key={item.id} className="flex items-center justify-between gap-4 py-4"><span className="font-semibold text-blue-700">{item.predictedText}</span><span className="text-sm text-slate-500">{new Date(item.createdAt).toLocaleString()}</span></div>)}
           </div>
 
         </div>

@@ -2,16 +2,31 @@ import { Hand, Eye, EyeOff } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import aiHand from "../../assets/images/pexels-tara-winstead-8386437.jpg";
+import { api, saveSession } from "../../api";
 
 function Login() {
   const [role, setRole] = useState("user");
   const [showPassword, setShowPassword] = useState(false);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 const navigate = useNavigate();
-const handleLogin = () => {
-  if (role === "user") {
-    navigate("/user/home");
-  } else {
-    navigate("/admin/dashboard");
+const handleLogin = async (event) => {
+  event.preventDefault();
+  setError("");
+  setIsSubmitting(true);
+  try {
+    const result = await api("/auth/login", {
+      method: "POST",
+      body: JSON.stringify({ email, password, role }),
+    });
+    saveSession(result);
+    navigate(result.user.role === "admin" ? "/admin/dashboard" : "/user/home");
+  } catch (requestError) {
+    setError(requestError.message);
+  } finally {
+    setIsSubmitting(false);
   }
 };
   return (
@@ -111,6 +126,7 @@ const handleLogin = () => {
             </button>
           </div>
 
+          <form onSubmit={handleLogin}>
           {/* Email */}
           <div className="mt-4">
             <label className="block mb-2 font-small text-slate-700">
@@ -119,6 +135,8 @@ const handleLogin = () => {
 
             <input
               type="email"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
               placeholder="Enter your email"
               className="w-full rounded-xl border border-slate-300 px-4 py-3 outline-none focus:border-blue-600"
             />
@@ -133,6 +151,8 @@ const handleLogin = () => {
             <div className="relative">
               <input
                 type={showPassword ? "text" : "password"}
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
                 placeholder="Enter your password"
                 className="w-full rounded-xl border border-slate-300 px-4 py-3 pr-12 outline-none focus:border-blue-600"
               />
@@ -153,23 +173,22 @@ const handleLogin = () => {
 
           {/* Remember & Forgot */}
           <div className="mt-5 flex items-center justify-between text-sm">
-            <label className="flex items-center gap-2 text-slate-600">
-              <input type="checkbox" />
-              Remember me
-            </label>
-
-            <button className="text-blue-600 hover:underline">
-              Forgot Password?
+            <span className="text-slate-500">Your session stays active for 7 days.</span>
+            <button type="button" disabled title="Email-based password recovery is not configured yet" className="cursor-not-allowed text-slate-400">
+              Forgot password?
             </button>
           </div>
 
           {/* Login Button */}
+          {error && <p role="alert" className="mt-4 text-center font-medium text-red-600">{error}</p>}
           <button
-  onClick={handleLogin}
+  type="submit"
+  disabled={isSubmitting}
   className="mt-7 w-full rounded-xl bg-blue-600 py-3 text-lg font-semibold text-white hover:bg-blue-700 transition"
 >
-  Sign In
+  {isSubmitting ? "Signing in..." : "Sign In"}
 </button>
+          </form>
           {/* Register */}
 
 

@@ -1,4 +1,4 @@
-import {
+﻿import {
   Bell,
   Globe,
   Save,
@@ -6,19 +6,32 @@ import {
   ChevronRight,
   Info,
   LogOut,
+  Moon,
   ScanLine,
 } from "lucide-react";
-import { useState } from "react";
-
 import { useNavigate } from "react-router-dom";
 import AdminSidebar from "../../components/AdminSidebar";
 import AdminTopbar from "../../components/AdminTopbar";
+import { api, clearSession } from "../../api";
+import { usePreferences } from "../../context/PreferencesContext";
 
 function Settings() {
   const navigate = useNavigate();
 
-  const [notifications, setNotifications] = useState(true);
-  const [autoSave, setAutoSave] = useState(true);
+  const { darkMode, setDarkMode, notifications, setNotifications, autoSave, setAutoSave } = usePreferences();
+
+  const handleExport = async () => {
+    try {
+      const { recognitions } = await api("/admin/recognitions");
+      const quote = (value) => `"${String(value ?? "").replaceAll('"', '""')}"`;
+      const rows = [["User", "Prediction", "Confidence", "Recognized at"], ...recognitions.map((item) => [item.username, item.predictedText, item.confidence ?? "", item.createdAt])];
+      const csv = rows.map((row) => row.map(quote).join(",")).join("\r\n");
+      const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+      const link = document.createElement("a");
+      link.href = url; link.download = "signsense-recognition-history.csv"; link.click();
+      URL.revokeObjectURL(url);
+    } catch (error) { window.alert(error.message); }
+  };
 
   const handleLogout = () => {
     const confirmLogout = window.confirm(
@@ -26,6 +39,7 @@ function Settings() {
     );
 
     if (confirmLogout) {
+      clearSession();
       navigate("/");
     }
   };
@@ -48,6 +62,14 @@ function Settings() {
             <h2 className="text-2xl font-bold p-6">
               Appearance & Preferences
             </h2>
+
+            <div className="flex items-center justify-between px-6 py-5 border-t border-slate-100">
+              <div className="flex items-center gap-4">
+                <Moon className="text-blue-600" />
+                <div><h3 className="font-semibold">Dark Mode</h3><p className="text-sm text-slate-500">Use the dark theme across the site</p></div>
+              </div>
+              <input aria-label="Dark Mode" type="checkbox" checked={darkMode} onChange={(event) => setDarkMode(event.target.checked)} />
+            </div>
 
             {/* Notifications */}
 
@@ -74,7 +96,7 @@ function Settings() {
               <input
                 type="checkbox"
                 checked={notifications}
-                onChange={() => setNotifications(!notifications)}
+                onChange={(event) => setNotifications(event.target.checked)}
               />
 
             </div>
@@ -104,14 +126,14 @@ function Settings() {
               <input
                 type="checkbox"
                 checked={autoSave}
-                onChange={() => setAutoSave(!autoSave)}
+                onChange={(event) => setAutoSave(event.target.checked)}
               />
 
             </div>
 
             {/* Language */}
 
-            <div className="flex items-center justify-between px-6 py-5 border-t border-slate-100 hover:bg-slate-50 cursor-pointer">
+            <div className="flex items-center justify-between px-6 py-5 border-t border-slate-100">
 
               <div className="flex items-center gap-4">
 
@@ -163,21 +185,19 @@ function Settings() {
                     Recognition Threshold
                   </h3>
 
-                  <p className="text-sm text-slate-500">
-                    Minimum confidence for recognition
-                  </p>
+                  <p className="text-sm text-slate-500">Will be available after the recognition model is integrated</p>
 
                 </div>
 
               </div>
 
               <span className="font-semibold text-slate-400">
-                --
+                Pending model
               </span>
 
             </div>
 
-            <div className="flex items-center justify-between px-6 py-5 border-t border-slate-100 hover:bg-slate-50 cursor-pointer">
+            <button type="button" onClick={handleExport} className="w-full flex items-center justify-between px-6 py-5 border-t border-slate-100 hover:bg-slate-50 text-left">
 
               <div className="flex items-center gap-4">
 
@@ -199,7 +219,7 @@ function Settings() {
 
               <ChevronRight size={18} />
 
-            </div>
+            </button>
 
           </div>
 
@@ -241,7 +261,9 @@ function Settings() {
 
           </div>
 
-          {/* Logout */}
+          <button type="button" onClick={handleLogout} className="mt-8 flex w-full items-center justify-center gap-3 rounded-2xl border border-red-200 bg-red-50 py-4 font-semibold text-red-600 hover:bg-red-100">
+            <LogOut size={20} /> Sign Out
+          </button>
 
         </div>
 

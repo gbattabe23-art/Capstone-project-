@@ -2,12 +2,15 @@ import { Hand } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { useState } from "react";
 import aiHand from "../../assets/images/pexels-tara-winstead-8386437.jpg";
+import { api, saveSession } from "../../api";
 
 function Register() {
   const navigate = useNavigate();
 
   const [showPopup, setShowPopup] = useState(false);
 const [error, setError] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [formData, setFormData] = useState({
     firstName: "",
     lastName: "",
@@ -29,21 +32,29 @@ const [error, setError] = useState("");
   };
 
   const isFormComplete =
-    Object.values(formData).every((value) => value !== "");
+    Object.values(formData).every((value) => value !== "") && acceptedTerms;
 
-  const handleRegister = () => {
+  const handleRegister = async () => {
   if (formData.password !== formData.confirmPassword) {
     setError("Passwords do not match!");
     return;
   }
 
   setError("");
-
-  setShowPopup(true);
-
-  setTimeout(() => {
-    navigate("/login");
-  }, 2000);
+  setIsSubmitting(true);
+  try {
+    const result = await api("/auth/register", {
+      method: "POST",
+      body: JSON.stringify(formData),
+    });
+    saveSession(result);
+    setShowPopup(true);
+    setTimeout(() => navigate("/user/home"), 1200);
+  } catch (requestError) {
+    setError(requestError.message);
+  } finally {
+    setIsSubmitting(false);
+  }
 };
 
   return (
@@ -332,6 +343,8 @@ const [error, setError] = useState("");
 <div className="mt-6 flex items-start gap-3">
   <input
     type="checkbox"
+    checked={acceptedTerms}
+    onChange={(event) => setAcceptedTerms(event.target.checked)}
     className="mt-1 h-4 w-4 accent-blue-600"
   />
 
@@ -359,14 +372,14 @@ const [error, setError] = useState("");
 
 <button
   onClick={handleRegister}
-  disabled={!isFormComplete}
+  disabled={!isFormComplete || isSubmitting}
   className={`mt-8 w-full rounded-xl py-3 text-lg font-semibold text-white transition ${
     isFormComplete
       ? "bg-blue-600 hover:bg-blue-700"
       : "bg-gray-400 cursor-not-allowed"
   }`}
 >
-  Create Account
+  {isSubmitting ? "Creating account..." : "Create Account"}
 </button>
 
 {/* Login Link */}

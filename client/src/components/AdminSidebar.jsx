@@ -8,6 +8,7 @@ import {
   LogOut,
 } from "lucide-react";
 import { NavLink, useNavigate } from "react-router-dom";
+import { clearSession } from "../api";
 
 function AdminSidebar() {
   const navigate = useNavigate();
@@ -115,7 +116,7 @@ function AdminSidebar() {
         </div>
 
         <button
-          onClick={() => navigate("/")}
+          onClick={() => { clearSession(); navigate("/"); }}
           className="mt-5 flex w-full items-center gap-3 rounded-xl px-4 py-3 text-slate-400 transition hover:bg-red-600 hover:text-white"
         >
           <LogOut size={20} />

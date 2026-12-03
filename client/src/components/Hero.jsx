@@ -27,14 +27,14 @@ function Hero() {
 
           <div className="mt-8 flex flex-wrap gap-4">
             <button
-              onClick={() => navigate("/Register")}
+              onClick={() => navigate("/register")}
               className="flex items-center gap-2 rounded-xl bg-blue-600 px-6 py-3 font-semibold text-white transition hover:bg-blue-700"
             >
               Get Started
               <ArrowRight size={18} />
             </button>
 
-            <button className="flex items-center gap-2 rounded-xl border border-slate-300 px-6 py-3 font-semibold text-slate-700 transition hover:bg-slate-100">
+            <button onClick={() => document.getElementById("workflow")?.scrollIntoView({ behavior: "smooth" })} className="flex items-center gap-2 rounded-xl border border-slate-300 px-6 py-3 font-semibold text-slate-700 transition hover:bg-slate-100">
               <PlayCircle size={18} />
               Watch Demo
             </button>

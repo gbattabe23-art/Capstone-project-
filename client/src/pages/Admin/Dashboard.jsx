@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import AdminSidebar from "../../components/AdminSidebar";
 import AdminTopbar from "../../components/AdminTopbar";
 import {
@@ -6,34 +7,38 @@ import {
   MessageSquare,
   BookOpen,
 } from "lucide-react";
+import { api } from "../../api";
 
 function Dashboard() {
+  const [statsData, setStatsData] = useState(null);
+  const [error, setError] = useState("");
+  useEffect(() => { api("/admin/stats").then(setStatsData).catch((e) => setError(e.message)); }, []);
   const stats = [
     {
       title: "Registered Users",
-      value: "--",
-      subtitle: "No users available",
+      value: statsData?.users ?? "--",
+      subtitle: "Registered accounts",
       icon: Users,
       color: "bg-blue-600",
     },
     {
       title: "Total Recognitions",
-      value: "--",
-      subtitle: "No recognition data",
+      value: statsData?.recognitions ?? "--",
+      subtitle: "Saved recognition events",
       icon: ScanLine,
       color: "bg-purple-600",
     },
     {
       title: "Feedback Received",
-      value: "--",
-      subtitle: "No feedback yet",
+      value: statsData?.feedback ?? "--",
+      subtitle: "Submitted feedback",
       icon: MessageSquare,
       color: "bg-orange-500",
     },
     {
       title: "Learning Modules",
-      value: "--",
-      subtitle: "No modules available",
+      value: 2,
+      subtitle: "Alphabet and digit guides",
       icon: BookOpen,
       color: "bg-emerald-600",
     },
@@ -105,7 +110,7 @@ function Dashboard() {
 
             <div className="mt-10 text-center text-slate-400">
 
-              No recognition records available.
+              {error || (statsData?.recent?.length ? statsData.recent.map((record, index) => <div key={`${record.createdAt}-${index}`} className="flex justify-between border-b border-slate-100 py-3 text-left"><span><strong>{record.predictedText}</strong> · {record.username}</span><span className="text-slate-400">{new Date(record.createdAt).toLocaleString()}</span></div>) : "No recognition records available.")}
 
             </div>
 
@@ -121,10 +126,8 @@ function Dashboard() {
                 Recent Users
               </h2>
 
-              <div className="mt-10 text-center text-slate-400">
-
-                No users registered yet.
-
+              <div className="mt-5 divide-y divide-slate-100">
+                {statsData?.recentUsers?.length ? statsData.recentUsers.map((user) => <div key={user.username} className="flex justify-between py-3"><span>{user.firstName} {user.lastName} <span className="text-slate-400">@{user.username}</span></span><span className="text-sm text-slate-400">{new Date(user.createdAt).toLocaleDateString()}</span></div>) : <p className="py-8 text-center text-slate-400">No users registered yet.</p>}
               </div>
 
             </div>
@@ -135,10 +138,8 @@ function Dashboard() {
                 Latest Feedback
               </h2>
 
-              <div className="mt-10 text-center text-slate-400">
-
-                No feedback received yet.
-
+              <div className="mt-5 divide-y divide-slate-100">
+                {statsData?.latestFeedback?.length ? statsData.latestFeedback.map((item, index) => <div key={`${item.createdAt}-${index}`} className="py-3"><p className="font-medium">{item.username}: {item.originalText} → {item.predictedText}</p>{item.comments && <p className="mt-1 text-sm text-slate-500">{item.comments}</p>}</div>) : <p className="py-8 text-center text-slate-400">No feedback received yet.</p>}
               </div>
 
             </div>

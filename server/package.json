@@ -1,0 +1,9 @@
+{
+  "name": "signsense-api",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": { "start": "node --env-file-if-exists=.env src/server.js", "dev": "node --env-file-if-exists=.env --watch src/server.js" },
+  "engines": { "node": ">=20.19.0" },
+  "dependencies": { "mongoose": "^9.9.3" }
+}

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Footer from "../../components/Footer";
 import {
   User,
@@ -13,17 +13,27 @@ import {
 } from "lucide-react";
 import UserNavbar from "../../components/UserNavbar";
 import { useNavigate } from "react-router-dom";
+import { usePreferences } from "../../context/PreferencesContext";
+import { api, clearSession } from "../../api";
 
 function Profile() {
     const navigate = useNavigate();
-  const [darkMode, setDarkMode] = useState(false);
-  const [notifications, setNotifications] = useState(true);
+  const { darkMode, setDarkMode, notifications, setNotifications } = usePreferences();
+  const user = JSON.parse(localStorage.getItem("signsense_user") || "null");
+  const [recognitions, setRecognitions] = useState([]);
+  useEffect(() => {
+    api("/recognitions").then((data) => setRecognitions(data.recognitions)).catch(() => setRecognitions([]));
+  }, []);
+  const gestureCount = new Set(recognitions.map((item) => item.predictedText.toLowerCase())).size;
+  const confident = recognitions.filter((item) => item.confidence != null);
+  const accuracy = confident.length ? `${Math.round(confident.reduce((sum, item) => sum + item.confidence, 0) / confident.length * 100)}%` : "—";
 const handleLogout = () => {
     const confirmLogout = window.confirm(
       "Are you sure you want to sign out?"
     );
 
     if (confirmLogout) {
+         clearSession();
          window.scrollTo({
       top: 0,
       behavior: "smooth", // Use "auto" if you don't want the animation
@@ -50,7 +60,7 @@ const handleLogout = () => {
     <div>
 
       <h1 className="text-3xl font-bold">
-        Welcome 👋
+        Welcome {user?.firstName || "back"} 👋
       </h1>
 
       <p className="mt-2 text-sm text-slate-600">
@@ -58,7 +68,7 @@ const handleLogout = () => {
       </p>
 
       <p className="text-slate-400 mt-1">
-        User information will appear here after login.
+        {user ? `${user.firstName} ${user.lastName} · ${user.email}` : "Sign in to view your account details."}
       </p>
 
     </div>
@@ -72,7 +82,7 @@ const handleLogout = () => {
     <div className="bg-slate-50 rounded-2xl p-6 text-center">
 
       <h2 className="text-3xl font-bold text-blue-600">
-        --
+        {recognitions.length}
       </h2>
 
       <p className="mt-2 text-slate-500">
@@ -84,7 +94,7 @@ const handleLogout = () => {
     <div className="bg-slate-50 rounded-2xl p-6 text-center">
 
       <h2 className="text-3xl font-bold text-green-600">
-        --
+        {gestureCount}
       </h2>
 
       <p className="mt-2 text-slate-500">
@@ -96,7 +106,7 @@ const handleLogout = () => {
     <div className="bg-slate-50 rounded-2xl p-6 text-center">
 
       <h2 className="text-3xl font-bold text-purple-600">
-        --
+        {accuracy}
       </h2>
 
       <p className="mt-2 text-slate-500">
@@ -142,7 +152,7 @@ const handleLogout = () => {
             <input
               type="checkbox"
               checked={darkMode}
-              onChange={() => setDarkMode(!darkMode)}
+              onChange={(event) => setDarkMode(event.target.checked)}
             />
 
           </div>
@@ -172,14 +182,14 @@ const handleLogout = () => {
             <input
               type="checkbox"
               checked={notifications}
-              onChange={() => setNotifications(!notifications)}
+              onChange={(event) => setNotifications(event.target.checked)}
             />
 
           </div>
 
           {/* Language */}
 
-          <div className="flex items-center justify-between px-6 py-5 border-t border-slate-100 cursor-pointer hover:bg-slate-50">
+          <div className="flex items-center justify-between px-6 py-5 border-t border-slate-100">
 
             <div className="flex items-center gap-4">
 
@@ -211,7 +221,7 @@ const handleLogout = () => {
 
           {/* Help */}
 
-          <div className="flex items-center justify-between px-6 py-5 border-t border-slate-100 cursor-pointer hover:bg-slate-50">
+          <div className="flex items-center justify-between px-6 py-5 border-t border-slate-100">
 
             <div className="flex items-center gap-4">
 

@@ -1,8 +1,5 @@
 import {
-  FaGithub,
-  FaLinkedin,
   FaEnvelope,
-  FaPhoneAlt,
   FaMapMarkerAlt,
   FaHandPaper,
 } from "react-icons/fa";
@@ -11,7 +8,7 @@ function Footer() {
   return (
     <footer className="bg-slate-950 text-white">
       <div className="mx-auto max-w-7xl px-6 py-16">
-        <div className="grid gap-12 md:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-12 md:grid-cols-2 lg:grid-cols-3">
           {/* Brand */}
           <div>
             <div className="flex items-center gap-3">
@@ -38,25 +35,25 @@ function Footer() {
 
             <ul className="space-y-3 text-slate-400">
               <li>
-                <a href="#features" className="hover:text-blue-400">
+                <a href="/#features" className="hover:text-blue-400">
                   Features
                 </a>
               </li>
 
               <li>
-                <a href="#workflow" className="hover:text-blue-400">
+                <a href="/#workflow" className="hover:text-blue-400">
                   Workflow
                 </a>
               </li>
 
               <li>
-                <a href="#about" className="hover:text-blue-400">
+                <a href="/#about" className="hover:text-blue-400">
                   About
                 </a>
               </li>
 
               <li>
-                <a href="#faq" className="hover:text-blue-400">
+                <a href="/#faq" className="hover:text-blue-400">
                   FAQ
                 </a>
               </li>
@@ -70,12 +67,7 @@ function Footer() {
             <div className="space-y-4 text-slate-400">
               <div className="flex items-center gap-3">
                 <FaEnvelope className="text-blue-400" />
-                <span>team@signsense.ai</span>
-              </div>
-
-              <div className="flex items-center gap-3">
-                <FaPhoneAlt className="text-blue-400" />
-                <span>+91 XXXXX XXXXX</span>
+                <a href="mailto:team@signsense.ai" className="hover:text-blue-300">team@signsense.ai</a>
               </div>
 
               <div className="flex items-center gap-3">
@@ -85,20 +77,6 @@ function Footer() {
             </div>
           </div>
 
-          {/* Social */}
-          <div>
-            <h3 className="mb-5 text-lg font-semibold">Connect</h3>
-
-            <div className="flex gap-4">
-              <button className="rounded-xl bg-slate-800 p-4 transition hover:bg-blue-600">
-                <FaGithub size={22} />
-              </button>
-
-              <button className="rounded-xl bg-slate-800 p-4 transition hover:bg-blue-600">
-                <FaLinkedin size={22} />
-              </button>
-            </div>
-          </div>
         </div>
 
         <hr className="my-10 border-slate-800" />
@@ -107,13 +85,8 @@ function Footer() {
           <p>© 2026 SignSense AI. All rights reserved.</p>
 
           <div className="flex gap-6">
-            <a href="#" className="hover:text-blue-400">
-              Privacy Policy
-            </a>
-
-            <a href="#" className="hover:text-blue-400">
-              Terms & Conditions
-            </a>
+            <span>Privacy Policy</span>
+            <span>Terms & Conditions</span>
           </div>
         </div>
       </div>

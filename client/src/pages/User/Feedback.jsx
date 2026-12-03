@@ -1,9 +1,23 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { FaClipboardList, FaInfoCircle } from "react-icons/fa";
 import UserNavbar from "../../components/UserNavbar";
 import FeedbackFAQ from "../../components/FeedbackFAQ";
+import { api } from "../../api";
 
 function Feedback() {
+  const [form, setForm] = useState({ originalText: "", predictedText: "", comments: "" });
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const update = (event) => setForm({ ...form, [event.target.name]: event.target.value });
+  const submit = async (event) => {
+    event.preventDefault(); setError(""); setMessage(""); setSubmitting(true);
+    try {
+      const result = await api("/feedback", { method: "POST", body: JSON.stringify(form) });
+      setMessage(result.message); setForm({ originalText: "", predictedText: "", comments: "" });
+    } catch (requestError) { setError(requestError.message); }
+    finally { setSubmitting(false); }
+  };
   useEffect(() => {
     window.scrollTo({
       top: 0,
@@ -77,7 +91,7 @@ function Feedback() {
               </div>
             </div>
 
-            <form className="space-y-7">
+            <form className="space-y-7" onSubmit={submit}>
               {/* Original Sign */}
 
               <div>
@@ -87,6 +101,10 @@ function Feedback() {
 
                 <input
                   type="text"
+                  name="originalText"
+                  value={form.originalText}
+                  onChange={update}
+                  required
                   placeholder="Example: A or Hello"
                   maxLength={25}
                   className="w-full rounded-xl border border-slate-300 px-4 py-3 transition duration-200 focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-100"
@@ -106,6 +124,10 @@ function Feedback() {
 
                 <input
                   type="text"
+                  name="predictedText"
+                  value={form.predictedText}
+                  onChange={update}
+                  required
                   placeholder="Example: D or Help"
                   maxLength={25}
                   className="w-full rounded-xl border border-slate-300 px-4 py-3 transition duration-200 focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-100"
@@ -124,6 +146,9 @@ function Feedback() {
 
                 <textarea
                   rows={5}
+                  name="comments"
+                  value={form.comments}
+                  onChange={update}
                   placeholder="Describe anything that might have affected the recognition (lighting, glove position, hand movement, etc.)"
                   className="w-full resize-none rounded-xl border border-slate-300 px-4 py-3 transition duration-200 focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-100"
                 ></textarea>
@@ -136,12 +161,16 @@ function Feedback() {
 
               {/* Submit Button */}
 
+              {error && <p role="alert" className="text-sm font-medium text-red-600">{error}</p>}
+              {message && <p role="status" className="text-sm font-medium text-green-700">{message}</p>}
+
               <button
                 type="submit"
+                disabled={submitting}
                 className="flex w-full items-center justify-center gap-3 rounded-xl bg-blue-600 py-3 text-base font-semibold text-white shadow-md transition-all duration-300 hover:-translate-y-0.5 hover:bg-blue-700 hover:shadow-lg"
               >
                 <FaClipboardList size={18} />
-                <span>Submit Feedback</span>
+                <span>{submitting ? "Submitting..." : "Submit Feedback"}</span>
               </button>
             </form>
           </div>
