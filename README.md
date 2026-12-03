@@ -2,56 +2,65 @@
 
 ## Backend and database
 
-The API uses Node.js and MongoDB through Mongoose. User passwords are stored as salted scrypt hashes. Production deployments should use MongoDB Atlas (or another hosted MongoDB provider); the application reads its connection from `MONGODB_URI` and does not require a local database server.
+The API uses Node.js and MongoDB through Mongoose. User passwords are stored as salted scrypt hashes. Production deployments should use MongoDB Atlas; the application reads its connection from `MONGODB_URI` and does not require a local MongoDB server.
 
-For local development, copy `server/.env.example` to `server/.env`, set `NODE_ENV=development`, put development values in it, and use `mongodb://127.0.0.1:27017/signsense` as the local URI. Run `npm install` and `npm start` from `server`, then run `npm run dev` from `client`. Vite proxies `/api` to the local API.
+For local development, copy `server/.env.example` to `server/.env`, set `NODE_ENV=development`, and use your development values. The local database example is `mongodb://127.0.0.1:27017/signsense`. Run `npm install` and `npm start` from `server`, then run `npm run dev` from `client`. Vite proxies `/api` to the local API.
 
-## Deployment
+### SenseAI collections
 
-The Node server serves both the API and the built React application, so the site and API can share one HTTPS domain. `render.yaml` provides a Render web-service setup. It builds `client/dist`, then starts the Node server.
+The API creates the following collections and Mongoose indexes. MongoDB JSON Schema validators are also applied in Atlas.
 
-Before deployment, create a MongoDB Atlas cluster and database user. In the deploy service's environment settings, provide:
+- `Users`: profile fields, salted password hash and salt, role, and timestamps. Username and email have unique indexes. Password fields are excluded from API responses.
+- `recognitions`: user reference, predicted text, optional confidence from 0 to 1, source, and timestamps. Indexed by user and creation time.
+- `feedbacks`: user reference, original and predicted text, comments, status, and timestamps.
 
-- `MONGODB_URI`: Atlas connection URI for the `SenseAI` database
-- `JWT_SECRET`: a long, unique random value
-- `ADMIN_EMAIL` and `ADMIN_PASSWORD`: credentials for the seeded administrator
-
-Render generates `JWT_SECRET` from the blueprint. Set the Atlas URI and admin credentials as secret environment variables. In Atlas Network Access, allow the backend service's outbound IP addresses or CIDR ranges; Render lists them under the service's Connect panel. The first API startup creates the collections and admin account. Keep database credentials in environment settings, never in source control.
-
-To browse the hosted database with MongoDB Compass, connect Compass to the same Atlas URI. For a local development database, use `mongodb://127.0.0.1:27017/signsense`.
-
-### SenseAI collection structure
-
-The API uses Mongoose schemas and creates these collections on startup:
-
-- `Users`: `firstName`, `lastName`, `username`, `email`, `job`, `age`, `gender`, `state`, `passwordHash`, `passwordSalt`, `role`, and timestamps. Username and email have unique indexes. Password values are salted hashes and are excluded from API responses.
-- `recognitions`: user reference, `predictedText`, optional confidence from 0 to 1, source, and timestamps. Indexed by user and creation time.
-- `feedbacks`: user reference, `originalText`, `predictedText`, comments, status, and timestamps. Indexed by user and creation time.
-
-The application validates documents with Mongoose. MongoDB server-side JSON Schema validators are defined in `server/src/database.js`; applying them to an existing Atlas database requires the one-time `collMod` permission. The runtime database user currently lacks that permission, so the validators have not been installed in Atlas.
-
-### API routes
+## API routes
 
 - `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/me`
 - `GET /api/recognitions`, `POST /api/recognitions` (signed-in user)
 - `POST /api/feedback` (signed-in user)
-- `GET /api/device/status`, `POST /api/device/control` (signed-in user)
-- `GET /api/device/agent/command`, `POST /api/device/agent/status`, `POST /api/device/prediction` (device key)
-- `GET /api/admin/users`, `GET /api/admin/feedback`, `GET /api/admin/recognitions`, `GET /api/admin/stats` (admin)
+- `POST /api/device/prediction` (device key), `GET /api/device/prediction` (signed-in user)
+- `GET /api/admin/users`, `/api/admin/feedback`, `/api/admin/recognitions`, `/api/admin/stats` (admin)
 - `GET /api/health`
 
-Recognition records can be submitted with `{ "predictedText": "A", "confidence": 0.98 }`. The Raspberry Pi prediction bridge forwards outputs from the existing glove scripts; the signed-in recognition page displays live predictions and saves stable symbols to history.
+The recognition page displays incoming predictions and saves a stable symbol to the signed-in user's Atlas history. Sample connection predictions are not saved.
 
-### Raspberry Pi prediction bridge
+## Raspberry Pi integration
 
-The Pi bridge forwards the existing prediction scripts' terminal output without changing their model or CSV. It expects the scripts to print lines in the form `Prediction: A Confidence: 97.2%`.
+The current workflow is controlled from the Pi terminal. `hardware/pi_prediction_bridge.py` wraps either existing prediction script, forwards its printed predictions to the website, and converts confidence percentages to the API's 0–1 range. It expects output like `Prediction: A Confidence: 97.2%`. Press **Ctrl+C** in that Pi terminal to stop it. Run only one prediction script at a time.
 
-For local integration, run the website/API on the laptop and connect the Pi and laptop to the same hotspot or LAN. Set `DEVICE_API_KEY` in `server/.env` and restart the API. On the Pi, download the bridge with `curl -f http://<laptop-lan-ip>:4000/api/device/bridge.py -o ~/Desktop/capstone/pi_prediction_bridge.py`, then set `SIGNSENSE_DEVICE_KEY` to the same secret and `SIGNSENSE_API_URL` to `http://<laptop-lan-ip>:4000/api/device/prediction`. Start the Pi agent with `python3 ~/Desktop/capstone/pi_prediction_bridge.py`; it polls the API for website start/stop requests and launches only the fixed single- or two-glove script. Keep the agent running while using the recognition controls. The Pi uses an outbound connection to the API, so the website does not need to open a connection back to the Pi.
+For local development, run the website and API on the laptop and connect the Pi and laptop to the same hotspot or LAN. The API must be reachable from the Pi on port 4000; allow that port through the laptop firewall on the trusted local network if needed. On the Pi, download the bridge to `~/Desktop/capstone/pi_prediction_bridge.py` from `http://<laptop-lan-ip>:4000/api/device/bridge.py`. Set `SIGNSENSE_API_URL` to `http://<laptop-lan-ip>:4000/api/device/prediction` and `SIGNSENSE_DEVICE_KEY` to the same secret as `DEVICE_API_KEY` in `server/.env`. Keep the key private.
 
-To check the prediction route before gloves are available, download `http://<laptop-lan-ip>:4000/api/device/sample.py` and run it while the signed-in recognition page is open. It displays a short sample without saving it to history. For example:
+Run one of these commands from the Pi terminal:
+
+```bash
+python3 ~/Desktop/capstone/pi_prediction_bridge.py ~/Desktop/capstone/realtime_glove1.py
+python3 ~/Desktop/capstone/pi_prediction_bridge.py ~/Desktop/capstone/realtime_two_glove.py
+```
+
+To check connectivity without the gloves, download `http://<laptop-lan-ip>:4000/api/device/sample.py` to `~/Desktop/capstone/send_sample_prediction.py` and run it while the signed-in recognition page is open:
 
 ```bash
 python3 ~/Desktop/capstone/send_sample_prediction.py
 ```
 
-The agent converts confidence percentages to the API's 0–1 format. The signed-in recognition page displays incoming symbols and saves a stable symbol to that user's Atlas history. The API server must be reachable from the Pi on port 4000; allow that port through the laptop firewall on the trusted local network if needed. The local-IP bridge is for development; production needs a secure reachable API URL and the same device key configured as a server secret.
+For deployment, point `SIGNSENSE_API_URL` at the hosted HTTPS API and configure the matching `DEVICE_API_KEY` as a host secret. The local laptop IP is for development only.
+
+## Deployment
+
+The Node server serves both the API and built React application on one domain. `render.yaml` provides a Render service configuration; it builds `client/dist` and starts the Node server.
+
+Set these environment variables in the deployment service:
+
+- `MONGODB_URI`: Atlas URI for the `SenseAI` database
+- `JWT_SECRET`: long, unique random value
+- `ADMIN_EMAIL` and `ADMIN_PASSWORD`: seeded administrator credentials
+- `DEVICE_API_KEY`: private key shared with the Pi bridge
+
+In Atlas Network Access, allow the backend service's outbound IP addresses or CIDR ranges. Keep credentials in deployment environment settings, never in source control. Compass can connect to Atlas using the same cluster connection URI.
+
+## Future scope
+
+- Install a persistent Pi agent that starts at boot, polls for authenticated website commands, and launches/stops the selected glove script. This would remove the need to start prediction scripts manually in the Pi terminal; the current workflow remains terminal-controlled.
+- Use durable device-command and connection state for production rather than in-memory state.
+- Add the demo video to the landing page when the project video is available.

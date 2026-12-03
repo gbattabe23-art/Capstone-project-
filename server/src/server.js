@@ -15,8 +15,6 @@ if (process.env.NODE_ENV === 'production' && (!process.env.ADMIN_EMAIL || !proce
 }
 const secret = jwtSecret || 'development-only-change-me';
 let latestDevicePrediction = null;
-let pendingDeviceCommand = null;
-const deviceStatus = { online: false, state: 'offline', mode: null, error: '', lastSeenAt: null };
 const allowedOrigins = (process.env.CLIENT_ORIGIN || 'http://localhost:5173').split(',').map((value) => value.trim());
 const host = process.env.HOST || '0.0.0.0';
 const clientDist = resolve(fileURLToPath(new URL('../../client/dist', import.meta.url)));
@@ -130,32 +128,6 @@ const server = createServer(async (req, res) => {
       res.writeHead(200, { 'Content-Type': 'text/x-python; charset=utf-8', 'Cache-Control': 'no-store' });
       return res.end(bridge);
     }
-    if (path === '/api/device/agent/command' && req.method === 'GET') {
-      const key = process.env.DEVICE_API_KEY || '';
-      const given = Buffer.from(String(req.headers['x-device-key'] || ''));
-      const expected = Buffer.from(key);
-      if (!key || given.length !== expected.length || !timingSafeEqual(given, expected)) return send(res, 401, { error: 'Device authentication failed.' });
-      deviceStatus.online = true;
-      deviceStatus.lastSeenAt = new Date().toISOString();
-      if (deviceStatus.state === 'offline') deviceStatus.state = 'idle';
-      const command = pendingDeviceCommand;
-      pendingDeviceCommand = null;
-      return send(res, 200, { command, status: deviceStatus });
-    }
-    if (path === '/api/device/agent/status' && req.method === 'POST') {
-      const key = process.env.DEVICE_API_KEY || '';
-      const given = Buffer.from(String(req.headers['x-device-key'] || ''));
-      const expected = Buffer.from(key);
-      if (!key || given.length !== expected.length || !timingSafeEqual(given, expected)) return send(res, 401, { error: 'Device authentication failed.' });
-      const body = await readBody(req);
-      if (!['idle', 'starting', 'running', 'stopping', 'error', 'offline'].includes(body.state)) return send(res, 400, { error: 'Invalid device state.' });
-      deviceStatus.online = body.state !== 'offline';
-      deviceStatus.state = body.state;
-      deviceStatus.mode = ['single', 'double'].includes(body.mode) ? body.mode : null;
-      deviceStatus.error = String(body.error || '').slice(0, 240);
-      deviceStatus.lastSeenAt = new Date().toISOString();
-      return send(res, 200, { ok: true });
-    }
     if (req.method === 'POST' && path === '/api/device/prediction') {
       const deviceKey = process.env.DEVICE_API_KEY;
       if (!deviceKey) return send(res, 503, { error: 'Device prediction bridge is not configured.' });
@@ -181,25 +153,6 @@ const server = createServer(async (req, res) => {
     if (req.method === 'GET' && path === '/api/device/prediction') {
       requireUser(user);
       return send(res, 200, { prediction: latestDevicePrediction });
-    }
-    if (req.method === 'GET' && path === '/api/device/status') {
-      requireUser(user);
-      const lastSeen = deviceStatus.lastSeenAt ? Date.now() - Date.parse(deviceStatus.lastSeenAt) : Infinity;
-      const online = lastSeen < 5000 && deviceStatus.state !== 'offline';
-      return send(res, 200, { device: { ...deviceStatus, online, state: online ? deviceStatus.state : 'offline' } });
-    }
-    if (req.method === 'POST' && path === '/api/device/control') {
-      requireUser(user);
-      const lastSeen = deviceStatus.lastSeenAt ? Date.now() - Date.parse(deviceStatus.lastSeenAt) : Infinity;
-      if (lastSeen >= 5000) return send(res, 503, { error: 'The Raspberry Pi agent is offline. Start the Pi bridge first.' });
-      const body = await readBody(req);
-      if (!['start', 'stop'].includes(body.action)) return send(res, 400, { error: 'Choose start or stop.' });
-      if (body.action === 'start' && !['single', 'double'].includes(body.mode)) return send(res, 400, { error: 'Choose single or double glove.' });
-      pendingDeviceCommand = { id: randomUUID(), action: body.action, mode: body.action === 'start' ? body.mode : null };
-      deviceStatus.state = body.action === 'start' ? 'starting' : 'stopping';
-      deviceStatus.mode = body.action === 'start' ? body.mode : deviceStatus.mode;
-      deviceStatus.error = '';
-      return send(res, 202, { accepted: true, commandId: pendingDeviceCommand.id });
     }
     if (req.method === 'POST' && path === '/api/auth/register') {
       const b = await readBody(req);
