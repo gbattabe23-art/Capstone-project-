@@ -1,5 +1,9 @@
 # SignSense AI
 
+## Project status
+
+The source code is on the GitHub `main` branch. The website has **not** been deployed or published to public hosting. It is currently intended to run locally for development and testing. Hardware and ML validation are still in progress.
+
 ## Backend and database
 
 The API uses Node.js and MongoDB through Mongoose. User passwords are stored as salted scrypt hashes. Production deployments should use MongoDB Atlas; the application reads its connection from `MONGODB_URI` and does not require a local MongoDB server.
@@ -44,9 +48,11 @@ To check connectivity without the gloves, download `http://<laptop-lan-ip>:4000/
 python3 ~/Desktop/capstone/send_sample_prediction.py
 ```
 
-For deployment, point `SIGNSENSE_API_URL` at the hosted HTTPS API and configure the matching `DEVICE_API_KEY` as a host secret. The local laptop IP is for development only.
+For a future hosted setup, point `SIGNSENSE_API_URL` at the hosted HTTPS API and configure the matching `DEVICE_API_KEY` as a host secret. The local laptop IP is for development only.
 
-## Deployment
+## Deployment plan (not yet deployed)
+
+No hosting service has been configured and no deployment has been performed. The notes below describe what must be configured when deployment is approved.
 
 The Node server serves both the API and built React application on one domain. `render.yaml` provides a Render service configuration; it builds `client/dist` and starts the Node server.
 
@@ -57,7 +63,7 @@ Set these environment variables in the deployment service:
 - `ADMIN_EMAIL` and `ADMIN_PASSWORD`: seeded administrator credentials
 - `DEVICE_API_KEY`: private key shared with the Pi bridge
 
-In Atlas Network Access, allow the backend service's outbound IP addresses or CIDR ranges. Keep credentials in deployment environment settings, never in source control. Compass can connect to Atlas using the same cluster connection URI.
+In Atlas Network Access, allow the backend service's outbound IP addresses or CIDR ranges. Keep credentials in deployment environment settings, never in source control. `server/.env` is local-only and must not be committed. Compass can connect to Atlas using the same cluster connection URI.
 
 ## Future scope
 
