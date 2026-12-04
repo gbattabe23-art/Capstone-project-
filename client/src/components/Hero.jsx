@@ -33,11 +33,15 @@ function Hero() {
               Get Started
               <ArrowRight size={18} />
             </button>
-
-            <button onClick={() => document.getElementById("workflow")?.scrollIntoView({ behavior: "smooth" })} className="flex items-center gap-2 rounded-xl border border-slate-300 px-6 py-3 font-semibold text-slate-700 transition hover:bg-slate-100">
-              <PlayCircle size={18} />
+            <a
+              href="/videos/signsense-demo.mp4"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-2 rounded-xl border border-slate-300 px-6 py-3 font-semibold text-slate-700 transition hover:bg-slate-50"
+            >
+              <PlayCircle size={20} />
               Watch Demo
-            </button>
+            </a>
           </div>
         </div>
 
@@ -47,7 +51,7 @@ function Hero() {
           <div className="overflow-hidden rounded-3xl shadow-xl">
             <img
               src="/images/image.png"
-              alt="Smart ISL Glove"
+              alt="Sign language gesture recognition preview"
               className="w-full max-w-[620px] rounded-3xl object-contain"
             />
           </div>

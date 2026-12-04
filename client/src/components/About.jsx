@@ -48,14 +48,12 @@ function About() {
 
         {/* Right Side */}
         <div className="flex justify-center">
-          <div className="flex h-96 w-full max-w-md items-center justify-center rounded-3xl bg-gradient-to-br from-blue-600 to-cyan-400 shadow-2xl">
-            <div className="text-center text-white">
-              <h3 className="text-3xl font-bold">Smart ISL Glove</h3>
-
-              <p className="mt-4 text-lg opacity-90">
-                Illustration / Product Image
-              </p>
-            </div>
+          <div className="h-96 w-full max-w-md overflow-hidden rounded-3xl bg-gradient-to-br from-blue-600 to-cyan-400 shadow-2xl">
+            <img
+              src="/images/glove.jpeg"
+              alt="SignSense smart glove connected to Raspberry Pi hardware"
+              className="h-full w-full object-cover"
+            />
           </div>
         </div>
       </div>

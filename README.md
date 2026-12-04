@@ -63,4 +63,4 @@ In Atlas Network Access, allow the backend service's outbound IP addresses or CI
 
 - Install a persistent Pi agent that starts at boot, polls for authenticated website commands, and launches/stops the selected glove script. This would remove the need to start prediction scripts manually in the Pi terminal; the current workflow remains terminal-controlled.
 - Use durable device-command and connection state for production rather than in-memory state.
-- Add the demo video to the landing page when the project video is available.
+- Expand the landing page demo video and add captions or supporting walkthrough content.
